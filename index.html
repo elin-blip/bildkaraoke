@@ -310,7 +310,7 @@ function lineKey(s){return norm(s)}
 function getGroup(line){return song.groups[line.key]}
 /* Refrängrader kan ha olika skiljetecken i importerad text. Behåll radnycklar och takt,
    men synka bildstödet för alla textmässigt likadana rader när användaren redigerar det. */
-function repeatLineKey(text){return norm(String(text).normalize('NFC')).replace(/[’‘]/g,"'").replace(/[^\p{L}\p{M}\p{N}'-]+/gu,' ').replace(/(?:^|\s)['-]+|['-]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim()}
+function repeatLineKey(text){return norm(String(text).normalize('NFC')).replace(/[’‘]/g,"'").replace(/[^\p{L}\p{M}\p{N}'-]+/gu,' ').replace(/(?:^|\s)['-]+|['-]+(?=\s|$)/g,' ').replace(/\s+/g,'')}
 function syncRepeatedLine(s,key){let source=s.lines.find(l=>l.key===key),match=source&&repeatLineKey(source.text);if(!match)return;let seen=new Set([key]);for(let line of s.lines){if(seen.has(line.key)||repeatLineKey(line.text)!==match)continue;seen.add(line.key);s.groups[line.key]=s.groups[key].map(p=>({...p}));if(s.dropped?.[key]?.length){s.dropped={...s.dropped,[line.key]:[...s.dropped[key]]}}else if(s.dropped&&Object.hasOwn(s.dropped,line.key)){delete s.dropped[line.key]}}}
 // Bara användarens egna val sparas i minnet; automatiska val räknas alltid fram på nytt.
 function setMemory(p,lang=song?songLanguage(song):'sv'){if(!p.manual)return;let k=memoryKey(p.word+(p.sense?'#'+p.sense:''),lang);if(['__proto__','constructor','prototype'].includes(k))return;let entry={query:p.query,id:p.id||null,url:p.url||null,manual:true,e:ENGINE};if(k)db.memory[k]=entry;if(!p.sense&&p.query&&memoryKey(p.query,lang)!==k&&p.id)db.memory[memoryKey(p.query,lang)]={...entry,url:null};save()}
