@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Bildkaraoke</title>
 <link rel="apple-touch-icon" href="https://static.arasaac.org/pictograms/6237/6237_300.png">
 <link rel="icon" type="image/png" href="https://static.arasaac.org/pictograms/6237/6237_300.png">
@@ -158,6 +158,10 @@ body{line-height:1.38}
 
 
 }
+/* Ingen zoom: varken nyp, dubbeltryck eller automatiskt när man trycker i ett fält (kräver minst 16px text). */
+html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
+button,a,summary,label,input,select,textarea{touch-action:manipulation}
+input:not([type=checkbox]):not([type=range]),select,textarea,#songLang,.song-language,.bulk-song-row .song-language,.playlist-tools select,.playlist-sort-box select,.batch-playlist select{font-size:16px!important}
 /* ===== Mörkt tema ===== */
 :root{color-scheme:dark;--bg:#12161f;--paper:#1c2230;--raised:#262e3f;--ink:#eef2f8;--muted:#a9b5c7;--accent:#63d0c6;--line:#364156}
 html{background:var(--bg)}
@@ -763,6 +767,8 @@ function saveView(){try{let current=editingOld||song,view=!$('sing').hidden?'sin
 async function restoreView(){let v=null;try{v=JSON.parse(sessionStorage.getItem(VIEW_STORE)||'null')}catch(e){}if(!v){window.scrollTo(0,0);return}let touched=false,touch=()=>{touched=true};document.addEventListener('pointerdown',touch,{once:true,capture:true});document.addEventListener('keydown',touch,{once:true,capture:true});if(v.cloud&&cloudReady)await cloudReady;if(touched||song||editingOld)return;
 if(personalLists().playlists.some(p=>p.id===v.playlist))activePlaylist=v.playlist;renderList();if(v.view!=='home'){let entry=libraryEntries().find(e=>e.song.id===v.id);if(!entry){window.scrollTo(0,0);return}openSong(entry.song,entry.scope);if(v.view==='lyrics')$('editLyrics').onclick();if(v.view==='sing'){finishEnterSing([]);idx=Math.max(0,Math.min(Number(v.idx)||0,song.lines.length-1));renderStage();return}}
 if(v.view!=='edit')for(let id of DRAFT_FIELDS)if(typeof v.fields?.[id]==='string'&&v.fields[id])$(id).value=v.fields[id];if(v.panel)$('newSongPanel').open=true;refreshDuplicateWarnings();requestAnimationFrame(()=>window.scrollTo(0,Number(v.scroll)||0))}
+for(let type of ['gesturestart','gesturechange'])document.addEventListener(type,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 function beginViewMemory(){if('scrollRestoration' in history)history.scrollRestoration='manual';restoreView();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveView()});window.addEventListener('pagehide',saveView)}
 function beginUpgrades(){setTimeout(runUpgrade,2500);setInterval(runUpgrade,10000);window.addEventListener('online',()=>{if(upgradeRetryAt!==Infinity)upgradeRetryAt=0;runUpgrade()});document.addEventListener('visibilitychange',runUpgrade)}
 // En egen ändring som krockar enbart med en automatisk bilduppdatering ska inte bli en konfliktkopia.
