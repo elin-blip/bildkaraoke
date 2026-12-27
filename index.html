@@ -192,7 +192,8 @@ try{await Promise.all(Array.from({length:Math.min(7,total)},worker))}finally{bat
 
 $('editLyrics').onclick=()=>{clearMoreSongs();$('artist').value='';editingOld=song;$('title').value=song.title;$('lyrics').value=song.lines.map(l=>l.text).join('\n');showHome();$('prepare').textContent='Uppdatera låt';$('addSong').disabled=true;say('homeStatus','Ändra texten. Om raderna ändras behöver takten spelas in på nytt.');window.scrollTo(0,0)};
 function home(){editingOld=null;$('artist').value='';$('title').value='';$('lyrics').value='';clearMoreSongs();say('homeStatus','');showHome()}
-$('homeBtn').onclick=home;$('backHome').onclick=home;$('saveBtn').onclick=()=>say('editStatus',storeSong()?(songScope==='shared'?'Låten synkroniseras.':'Låten är sparad lokalt.'):'Kunde inte spara. Exportera JSON för att behålla låten.');
+function goToLibrary(){if($('home').hidden)home();$('utilityPanel').open=false;$('myLibrary').scrollIntoView({block:'start',behavior:'instant'})}
+$('homeBtn').onclick=goToLibrary;$('backHome').onclick=goToLibrary;$('saveBtn').onclick=()=>say('editStatus',storeSong()?(songScope==='shared'?'Låten synkroniseras.':'Låten är sparad lokalt.'):'Kunde inte spara. Exportera JSON för att behålla låten.');
 function openPicker(key,index){let p=index<0?null:song.groups[key][index];pickerContext={key,index};say('pickerTitle',p?'Bild för ”'+p.word+'”':'Lägg till ett ord');$('query').value=p?.query||p?.word||'';$('customUrl').value=p?.url||'';$('removeWord').hidden=index<0;$('wordOnly').hidden=index<0;$('suggestions').replaceChildren();say('searchStatus','');$('picker').showModal();if(p)pickerSearch();else $('query').focus()}
 function closePicker(){pickerSeq++;pickerContext=null;if($('picker').open)$('picker').close()}
 $('closePicker').onclick=closePicker;$('picker').addEventListener('close',()=>{pickerSeq++;pickerContext=null});
