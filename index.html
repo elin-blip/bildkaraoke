@@ -247,6 +247,8 @@ button.primary{background:#63d0c6;border-color:#63d0c6;color:#0d2325}@media(hove
 .songview{--side:max(8px,env(safe-area-inset-left));--edge:14px}
 /* Lugnt medan låten spelas: bara det som behövs syns. Paus tar fram resten på samma plats, så att inget hoppar. */
 .songview>.progress{display:none}
+/* REC och Spelar upp står till höger, ovanför knapparna de hör ihop med. Mitten är sångens. */
+.stage-foot{position:relative}.stage-foot .last-mark:is(.playing,.recording){position:absolute;right:calc(var(--side) + var(--edge));top:50%;transform:translateY(-50%);padding-inline:0}
 #editTitle span{display:block}#editTitle .edit-artist{margin-top:3px;font-size:var(--t3);font-weight:500;letter-spacing:normal;line-height:1.3;color:var(--muted)}
 .songview.is-playing :is(#prevSongSing,#nextSongSing,#flagSong,#timingHelp,#spotifyHelp){visibility:hidden}
 .songview.is-playing .stage-title,.songview.is-playing .stage-title *{color:var(--muted);font-weight:500}
@@ -326,7 +328,7 @@ main button.primary,main .empty-slot button:not(.minor-action),main .editor-head
 <div class="stage" id="stage" title="Tryck till höger för nästa rad, till vänster för att backa"><div class="current" id="current"></div></div>
 <div class="stage-foot"><span id="lastMark" class="last-mark" hidden>Sista bilden</span><strong id="countdown" class="countdown" aria-hidden="true" hidden></strong><p id="timingStatus" class="stage-hint" role="status"></p><button id="upNext" class="up-next" hidden></button></div>
 <div class="stage-controls"><div class="control-row line-row"><button id="record">● Spela in takt</button><div class="line-nav"><button id="prev" aria-label="Backa en rad">←</button><span id="counter" class="muted"></span><button id="nextBtn" aria-label="Nästa rad">→</button></div><button id="timingHelp" aria-label="Så fungerar takt och bildbyte">?</button></div>
-<div id="stageDock" class="control-row dock-row"><div id="spotifyBar" class="spotify-bar" hidden><button id="spotifyPrev" aria-label="Föregående låt i Spotify">|◄</button><button id="spotifyPlay" aria-label="Spela musiken i Spotify">►</button><button id="spotifyNext" aria-label="Nästa låt i Spotify">►|</button><div class="spotify-head"><a id="spotifyOpen" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer"><span>Spotify</span></a><button id="spotifyHelp" aria-label="Om kopplingen till Spotify">?</button><span id="spotifyLeft" class="spotify-left" hidden></span><strong id="spotifyTrack"></strong></div></div><div class="timing-row"><button id="rollBtn" aria-pressed="false" hidden></button><button id="auto">▶ Spela upp</button><button id="pause">Paus</button><button id="autoNext">Nästa bild →</button><button id="recordDone">✓ Klar – spara</button></div></div></div>
+<div id="stageDock" class="control-row dock-row"><div id="spotifyBar" class="spotify-bar" hidden><button id="spotifyPrev" aria-label="Börja om låten i Spotify, två tryck för föregående låt">|◄</button><button id="spotifyPlay" aria-label="Spela musiken i Spotify">►</button><button id="spotifyNext" aria-label="Nästa låt i Spotify">►|</button><div class="spotify-head"><a id="spotifyOpen" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer"><span>Spotify</span></a><button id="spotifyHelp" aria-label="Om kopplingen till Spotify">?</button><span id="spotifyLeft" class="spotify-left" hidden></span><strong id="spotifyTrack"></strong></div></div><div class="timing-row"><button id="rollBtn" aria-pressed="false" hidden></button><button id="auto">▶ Spela upp</button><button id="pause">Paus</button><button id="autoNext">Nästa bild →</button><button id="recordDone">✓ Klar – spara</button></div></div></div>
 <div class="stagecredit">Piktogram: Sergio Palao, ARASAAC (CC BY-NC-SA), Aragoniens regering</div>
 </section>
 <script>
@@ -593,15 +595,19 @@ async function runSpotify(method,path){try{await spotifyCall(method,path)}catch(
 if(e.status>=500){await spotifyPause(500);return void await spotifyCall(method,path)}
 // 403 kommer ofta när musiken redan är i det läge man bad om.
 if(e.status===403&&(play||path==='/pause')&&e.reason!=='PREMIUM_REQUIRED'){let d=await spotifyCall('GET','').catch(()=>null);if(d&&!!d.is_playing===play){spotifyState=d;return}if(/restriction/i.test(e.message))return}throw e}}
-async function spotifyCommand(method,path){if(spotifyBusy)return;spotifyBusy=true;clearTimeout(spotifyTimer);let buttons=['spotifyPrev','spotifyPlay','spotifyNext'];for(let id of buttons)$(id).disabled=true;let failed=false,playing=path!=='/pause',before=spotifyState;
+async function spotifyCommand(method,path){if(spotifyBusy)return;spotifyBusy=true;clearTimeout(spotifyTimer);let buttons=['spotifyPrev','spotifyPlay','spotifyNext'];for(let id of buttons)$(id).disabled=true;let failed=false,seek=path.startsWith('/seek'),playing=seek?!!spotifyState?.is_playing:path!=='/pause',before=spotifyState;
 // Visa trycket direkt, ångra om det inte gick.
 if(spotifyState&&(path==='/play'||path==='/pause')){spotifyState={...spotifyState,is_playing:playing};renderSpotify()}
-try{await runSpotify(method,path);spotifyAsleep=0;spotifyWanted={playing,until:Date.now()+4000};if(spotifyState)spotifyState.is_playing=playing;renderSpotify()}catch(e){failed=true;spotifyWanted=null;spotifyState=before&&e.status===404?{...before,is_playing:false}:before;if(e.status===404)spotifyAsleep=Date.now()+30000;if(spotifyOn())renderSpotify(spotifyProblem(e))}finally{spotifyBusy=false;for(let id of buttons)$(id).disabled=false;scheduleSpotify(failed?6000:/play|pause/.test(path)?1200:600)}}
+try{await runSpotify(method,path);spotifyAsleep=0;spotifyWanted={playing,until:Date.now()+4000};if(spotifyState){spotifyState.is_playing=playing;if(seek){spotifyState.progress_ms=0;spotifyState.seen=performance.now()}}renderSpotify()}catch(e){failed=true;spotifyWanted=null;spotifyState=before&&e.status===404?{...before,is_playing:false}:before;if(e.status===404)spotifyAsleep=Date.now()+30000;if(spotifyOn())renderSpotify(spotifyProblem(e))}finally{spotifyBusy=false;for(let id of buttons)$(id).disabled=false;scheduleSpotify(failed?6000:/play|pause/.test(path)?1200:600)}}
 function openSpotifyApp(){spotifyAsleep=0;if(navigator.maxTouchPoints>0)location.href='spotify:';else window.open('https://open.spotify.com/','_blank','noopener')}
 $('spotifyPlay').onclick=async()=>{if(spotifyAsleep>Date.now()){openSpotifyApp();return}
 // Utan känt läge frågar vi först, så att knappen inte gör tvärtom.
 if(!spotifyState&&!spotifyBusy){$('spotifyPlay').disabled=true;try{takeSpotifyState(await spotifyCall('GET',''))}catch(e){}$('spotifyPlay').disabled=false}
-spotifyCommand('PUT',spotifyState?.is_playing?'/pause':'/play')};$('spotifyPrev').onclick=()=>spotifyCommand('POST','/previous');$('spotifyNext').onclick=()=>spotifyCommand('POST','/next');
+spotifyCommand('PUT',spotifyState?.is_playing?'/pause':'/play')};
+// Som i Spotifys egen app: första trycket börjar om låten. Är den redan alldeles i början går man till låten före.
+let spotifyRestarted=-1e9;
+$('spotifyPrev').onclick=()=>{if(spotifyBusy)return;let s=spotifyState,now=performance.now(),at=Number.isFinite(s?.progress_ms)?s.progress_ms+(s.is_playing&&s.seen?now-s.seen:0):Infinity;if(at<3000||now-spotifyRestarted<3000){spotifyRestarted=-1e9;spotifyCommand('POST','/previous')}else{spotifyRestarted=now;spotifyCommand('PUT','/seek?position_ms=0')}};
+$('spotifyNext').onclick=()=>spotifyCommand('POST','/next');
 /* Spellista via länk: läser titlar och artister i ordning. Spotify lämnar bara ut innehållet i spellistor man själv äger. */
 const playlistIdFrom=text=>(String(text).match(/playlist[/:]([A-Za-z0-9]{22})/)||[])[1]||'';
 const cleanName=t=>String(t||'').replace(/\s+/g,' ').trim();
